@@ -1,0 +1,63 @@
+---
+- name: Baseline packages
+  ansible.builtin.apt:
+    name: [chrony, jq, tree, curl, net-tools, dnsutils]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Groups for teams
+  ansible.builtin.group:
+    name: "{{ item }}"
+    state: present
+  loop: [developers, ops]
+
+- name: Team accounts (passwords locked; access is by key only)
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    groups: "{{ item.group }}"
+    append: true
+    shell: /bin/bash
+    create_home: true
+  loop:
+    - { name: alice, group: developers }
+    - { name: bob, group: ops }
+
+- name: SSH hardening drop-in
+  ansible.builtin.copy:
+    src: 10-hardening.conf
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Validate and reload sshd
+
+- name: Kernel network hardening
+  ansible.builtin.copy:
+    src: 99-lab-hardening.conf
+    dest: /etc/sysctl.d/99-lab-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply sysctl
+
+- name: Sync time from srv1 (everything except srv1 itself)
+  ansible.builtin.lineinfile:
+    path: /etc/chrony/chrony.conf
+    regexp: '^(pool|server) '
+    line: "server 192.168.56.11 iburst"
+  when: inventory_hostname != "srv1"
+  notify: Restart chrony
+
+- name: Login banner
+  ansible.builtin.copy:
+    dest: /etc/motd
+    content: |
+      {{ inventory_hostname }}: authorised use only. Managed by Ansible; manual changes will be overwritten.
+    mode: "0644"
+
+- name: Make sure time sync is running
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true

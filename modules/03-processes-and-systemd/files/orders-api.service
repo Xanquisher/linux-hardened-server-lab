@@ -1,0 +1,18 @@
+[Unit]
+Description=Orders API (internal web service)
+After=network.target
+
+[Service]
+User=svc-orders
+Group=svc-orders
+ExecStart=/usr/bin/python3 /opt/orders/orders_api.py
+Restart=on-failure
+RestartSec=2
+# Basic sandboxing: a compromised service can do less damage
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

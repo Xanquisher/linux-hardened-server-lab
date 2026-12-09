@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up the orders application directory
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'mkdir -p /var/backups/orders && tar czf /var/backups/orders/orders-$(date +%%F-%%H%%M%%S).tgz -C /opt orders'

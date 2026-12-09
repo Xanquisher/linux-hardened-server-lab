@@ -1,0 +1,14 @@
+# Optional comparison VM: Rocky Linux 9 (Red Hat family). Separate from the main lab so it only uses RAM when you want it.
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/rockylinux-9"
+  config.vm.box_check_update = false
+  config.vm.boot_timeout = 600
+  config.vm.synced_folder "../../..", "/vagrant"      # the repo root, same /vagrant path as the Ubuntu VMs
+  config.vm.define "rocky1" do |node|
+    node.vm.hostname = "rocky1"
+    node.vm.network "private_network", ip: "192.168.56.14"
+    node.vm.provider "virtualbox" do |vb|
+      vb.name = "lab-rocky1"; vb.memory = 1024; vb.cpus = 1; vb.gui = false
+    end
+  end
+end

@@ -1,0 +1,6 @@
+---
+# The company baseline: every server gets this, however it was built.
+- name: Apply the common baseline
+  hosts: lab
+  roles:
+    - common
